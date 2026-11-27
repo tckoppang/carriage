@@ -97,7 +97,7 @@ from html.parser import HTMLParser
 from dataclasses import dataclass, field
 
 APP_NAME = "Carriage"
-APP_VERSION = "1.194"
+APP_VERSION = "1.195"
 
 # Carriage's editor remains usable below this size where the terminal permits,
 # but modal dialogs are supported only at 80x24 or larger. There is no maximum
@@ -169,7 +169,7 @@ import prompt_toolkit
 from prompt_toolkit.application import Application, in_terminal
 from prompt_toolkit.cursor_shapes import CursorShape, SimpleCursorShapeConfig
 from prompt_toolkit.output.color_depth import ColorDepth
-from prompt_toolkit.application.current import get_app
+from prompt_toolkit.application.current import get_app, get_app_or_none
 from prompt_toolkit.buffer import Buffer
 from prompt_toolkit.clipboard.base import Clipboard, ClipboardData
 from prompt_toolkit.clipboard.in_memory import InMemoryClipboard
@@ -4247,14 +4247,19 @@ def _resume_editor_view(_buffer=None):
         text_area.window.keyboard_scroll_active = False
 
 
-def _editor_text_changed(_buffer=None):
-    """Reset viewport ownership, invalidate layout, and protect changed work."""
+def _reset_editor_view_state():
+    """Reset viewport ownership and invalidate the rendered document geometry."""
     state.extend_selection_mode = False
     text_area.window.end_manual_scroll()
     text_area.window.keyboard_scroll_active = False
     text_area.window._section_top_anchor_row = None
     text_area.window._vertical_preferred_x = None
     text_area.window.invalidate_rendered_geometry()
+
+
+def _editor_text_changed(_buffer=None):
+    """Reset the view and protect changed work after an ordinary edit."""
+    _reset_editor_view_state()
     _working_state_changed()
 
 
@@ -6487,10 +6492,10 @@ def _install_editor_document(
 ):
     """Install one complete visible/object document state consistently.
 
-    File opening, command-line startup, and recovery restoration all cross this
-    one boundary.  The folded-object store is installed before Buffer.reset so
-    synchronous callbacks can never observe placeholders from one document and
-    object data from another.
+    New, Open, command-line startup, recovery restoration, and spellcheck all
+    cross this one boundary. The folded-object store is installed before
+    Buffer.reset so synchronous callbacks can never observe placeholders from
+    one document and object data from another.
     """
     visible_text = document_state.visible_text
     normalized_cursor = _normalized_installed_cursor_position(
@@ -6510,6 +6515,13 @@ def _install_editor_document(
     state.disk_snapshot = disk_snapshot
     if reset_working_state:
         _reset_working_state_tracking()
+
+    # Buffer.reset() does not emit text/cursor change events. Reset the view
+    # only after installation succeeds, without marking a loaded file dirty.
+    _reset_editor_view_state()
+    app = get_app_or_none()
+    if app is not None and app.is_running:
+        app.invalidate()
 
 
 def _install_open_document(path, content, disk_snapshot):
