@@ -97,7 +97,7 @@ from html.parser import HTMLParser
 from dataclasses import dataclass, field
 
 APP_NAME = "Carriage"
-APP_VERSION = "1.199"
+APP_VERSION = "1.200"
 
 # Carriage's editor remains usable below this size where the terminal permits,
 # but modal dialogs are supported only at 80x24 or larger. There is no maximum
@@ -14125,8 +14125,9 @@ KEYBINDING_ROWS = [
     ("Ctrl+Down", "Next paragraph/block start"),
     ("Ctrl+Home", "Top of document"),
     ("Ctrl+End", "End of document"),
-    ("Ctrl+Alt+Up", "Top of document (Ctrl+Home alias)"),
-    ("Ctrl+Alt+Down", "End of document (Ctrl+End alias)"),
+    ("Alt+T", "Top of document (Ctrl+Home alias)"),
+    ("Alt+B", "End of document (Ctrl+End alias)"),
+    ("Alt+Shift+T/B", "Select to top/end of document"),
     ("Alt+G", "Go directly to a section"),
     ("Alt+Up", "Previous section; align heading at top"),
     ("Alt+Down", "Next section; align heading at top"),
@@ -14161,11 +14162,11 @@ def _format_help_notes(width=62):
             "Selection: F6 toggles Extend Selection mode. While active, Left/Right "
             "selects by character, Up/Down by displayed row, Ctrl+Left/Right by word, "
             "Ctrl+Up/Down by logical paragraph or block, Home/End or Alt+Left/Right "
-            "to the displayed-row boundary, and Ctrl+Home/End or Ctrl+Alt+Up/Down "
+            "to the displayed-row boundary, and Ctrl+Home/End or Alt+T/B "
             "to the document boundary. Press F6 again to leave the mode while keeping the selection. "
             "The usual Shift combinations remain available when the terminal passes "
             "them through, including Alt+Shift+Left/Right for displayed-row boundaries, "
-            "Ctrl+Shift+Up/Down for paragraphs and Ctrl+Alt+Shift+Up/Down for document boundaries. "
+            "Ctrl+Shift+Up/Down for paragraphs and Alt+Shift+T/B for document boundaries. "
             "Double-click selects a word and triple-click selects the "
             "current paragraph or list item. Structural Markdown shown in the hanging "
             "gutter is not a cursor destination."
@@ -14178,7 +14179,7 @@ def _format_help_notes(width=62):
             "commands for moving among nearby sections. Ctrl+Up/Down moves between logical "
             "Markdown block starts (including list items and folded objects), skipping blank "
             "lines. Up first returns to the current block start; Down moves to the next. "
-            "Ctrl+Alt+Up/Down aliases Ctrl+Home/End; desktop or terminal shortcuts may intercept it."
+            "Alt+T/B aliases Ctrl+Home/End; Shift extends selection when the terminal passes the modified keys through."
         ),
         (
             f"Terminal size: {MIN_SUPPORTED_TERMINAL_COLUMNS}×{MIN_SUPPORTED_TERMINAL_ROWS} "
@@ -15380,8 +15381,8 @@ menu_container = EdgeAlignedMenuContainer(
         MenuItem(
             "  Go  ",
             children=[
-                MenuItem(_menu_label("Top of Document", "Ctrl+Home", 20), handler=do_go_top),
-                MenuItem(_menu_label("End of Document", "Ctrl+End", 20), handler=do_go_end),
+                MenuItem(_menu_label("Top of Document", "Alt+T", 20), handler=do_go_top),
+                MenuItem(_menu_label("End of Document", "Alt+B", 20), handler=do_go_end),
                 MenuItem("-", disabled=True),
                 MenuItem(_menu_label("Previous Paragraph", "Ctrl+Up", 20), handler=do_go_previous_paragraph),
                 MenuItem(_menu_label("Next Paragraph", "Ctrl+Down", 20), handler=do_go_next_paragraph),
@@ -15549,15 +15550,15 @@ def _(event):
 def _modified_vertical_direction(event, fallback):
     """Recover physical direction for reversed VT100 modified arrow mappings.
 
-    prompt_toolkit 3.0.52 maps CSI 1;6/7/8 A and B to the opposite
+    prompt_toolkit 3.0.52 maps CSI 1;6 A and B to the opposite
     vertical key. The first KeyPress retains the original ANSI sequence.
     Correct only our editor actions, without mutating the toolkit's global
     input table; other encodings use their decoded direction.
     """
     raw = event.key_sequence[0].data
-    if raw in ("\x1b[1;6A", "\x1b[1;7A", "\x1b[1;8A"):
+    if raw == "\x1b[1;6A":
         return -1
-    if raw in ("\x1b[1;6B", "\x1b[1;7B", "\x1b[1;8B"):
+    if raw == "\x1b[1;6B":
         return 1
     return fallback
 
@@ -15574,29 +15575,8 @@ def _(event):
     _navigate_paragraph(direction, select=key in ("c-s-up", "c-s-down"))
 
 
-@kb.add("escape", "c-up", filter=editor_focused)
-@kb.add("escape", "c-down", filter=editor_focused)
-@kb.add("escape", "c-s-up", filter=editor_focused)
-@kb.add("escape", "c-s-down", filter=editor_focused)
-def _(event):
-    key = event.key_sequence[-1].key
-    direction = _modified_vertical_direction(
-        event, -1 if key in ("c-up", "c-s-up") else 1
-    )
-    buf = event.current_buffer
-    if state.extend_selection_mode or key in ("c-s-up", "c-s-down"):
-        _extend_selection_to_position(0 if direction < 0 else len(buf.text))
-        if buf.selection_state is not None:
-            buf.selection_state.enter_shift_mode()
-    else:
-        buf.exit_selection()
-        if direction < 0:
-            do_go_top()
-        else:
-            do_go_end()
-
-
 @kb.add("c-home", filter=editor_focused)
+@kb.add("escape", "t", filter=editor_focused)
 def _(event):
     if state.extend_selection_mode:
         _extend_selection_to_position(0)
@@ -15606,12 +15586,25 @@ def _(event):
 
 
 @kb.add("c-end", filter=editor_focused)
+@kb.add("escape", "b", filter=editor_focused)
 def _(event):
     if state.extend_selection_mode:
         _extend_selection_to_position(len(text_area.text))
     else:
         event.current_buffer.exit_selection()
         do_go_end()
+
+
+# Alt+Shift+letter normally arrives as Escape plus the uppercase letter.
+# Keep these bindings editor-only, just like the unshifted aliases.
+@kb.add("escape", "T", filter=editor_focused)
+@kb.add("escape", "B", filter=editor_focused)
+def _(event):
+    buf = event.current_buffer
+    target = 0 if event.key_sequence[-1].key == "T" else len(buf.text)
+    _extend_selection_to_position(target)
+    if buf.selection_state is not None:
+        buf.selection_state.enter_shift_mode()
 
 
 # Most terminals encode Alt combinations as Escape followed by the key.

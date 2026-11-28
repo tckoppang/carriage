@@ -27,8 +27,8 @@
 | `Shift+Home` / `Shift+End` or `Alt+Shift+Left` / `Alt+Shift+Right` | Select to the start / end of the displayed row |
 | `Ctrl+Up` / `Ctrl+Down` | Previous / next logical paragraph or block |
 | `Ctrl+Shift+Up` / `Ctrl+Shift+Down` | Select by paragraph or block |
-| `Ctrl+Home` / `Ctrl+End` or `Ctrl+Alt+Up` / `Ctrl+Alt+Down` | Top / end of the document |
-| `Ctrl+Alt+Shift+Up` / `Ctrl+Alt+Shift+Down` | Select to document boundaries |
+| `Ctrl+Home` / `Ctrl+End` or `Alt+T` / `Alt+B` | Top / end of the document |
+| `Alt+Shift+T` / `Alt+Shift+B` | Select to document boundaries |
 | `Alt+G` | Go directly to an ATX section |
 | `Alt+Up` / `Alt+Down` | Previous / next ATX section |
 | `1` through `6` | Jump among File, Edit, Go, Export, Tools, and Help while the menu bar is active |
@@ -45,7 +45,7 @@
 - Ctrl+Left and Ctrl+Right select by word.
 - Home/End and Alt+Left/Right extend to the displayed-row boundary.
 - Ctrl+Up and Ctrl+Down extend by logical paragraph or block.
-- Ctrl+Home/End and Ctrl+Alt+Up/Down extend to the document boundary.
+- Ctrl+Home/End and Alt+T/B extend to the document boundary.
 
 Press `F6` again to leave the mode while preserving the selection. Shift-based selection shortcuts remain available when the terminal passes them through.
 
@@ -53,7 +53,7 @@ Double-click selects a word. Triple-click selects the current paragraph or list 
 
 ## Navigation
 
-Ctrl+Up returns to the current logical Markdown block start, then to the previous one; Ctrl+Down moves to the next block start. Blank lines are skipped, and supported list items, headings and folded objects are stops. At the outer boundaries the commands reach the beginning or end of the document. Ctrl+Alt+Up/Down aliases Ctrl+Home/End; a desktop or terminal shortcut may intercept the new alias.
+Ctrl+Up returns to the current logical Markdown block start, then to the previous one; Ctrl+Down moves to the next block start. Blank lines are skipped, and supported list items, headings and folded objects are stops. At the outer boundaries the commands reach the beginning or end of the document. Alt+T/B aliases Ctrl+Home/End; Alt+Shift+T/B extends selection when the terminal passes these keys through.
 
 `Alt+G` opens **Go to Section**, a temporary hierarchical list of the document's recognized ATX headings. The current section is selected when the dialog opens. Type to filter by visible heading text, use Up and Down to choose a result, and press Enter to jump with that heading aligned at the top of the editor. Esc cancels without moving the document cursor.
 

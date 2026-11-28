@@ -335,8 +335,8 @@ Press `F10` or `Ctrl+Space` to activate the menu bar. `F1` opens Carriage Help.
 - `Shift+Home` / `Shift+End` or `Alt+Shift+Left` / `Alt+Shift+Right` - Select to the start / end of displayed row.
 - `Ctrl+Up` / `Ctrl+Down` - Previous / next logical paragraph or Markdown block.
 - `Ctrl+Shift+Up` / `Ctrl+Shift+Down` - Extend selection by paragraph or block.
-- `Ctrl+Home` / `Ctrl+End` or `Ctrl+Alt+Up` / `Ctrl+Alt+Down` - Top / end of document.
-- `Ctrl+Alt+Shift+Up` / `Ctrl+Alt+Shift+Down` - Extend selection to document boundaries.
+- `Ctrl+Home` / `Ctrl+End` or `Alt+T` / `Alt+B` - Top / end of document.
+- `Alt+Shift+T` / `Alt+Shift+B` - Extend selection to document boundaries.
 - `Alt+G` - Go directly to an ATX section.
 - `Alt+Up` / `Alt+Down` - Previous / next ATX section.
 - `Tab` - Edit a folded table or footnote at the cursor.
@@ -345,7 +345,7 @@ Carriage exchanges plain text with the desktop system clipboard when an availabl
 
 **Go to Section.** Press `Alt+G` or choose **Go > Go to Section** to open a temporary hierarchical list of the document's recognized ATX headings. The current section is selected initially. Type to filter by visible heading text, use Up/Down to choose a result, and press Enter to jump with that heading aligned at the top of the editor. `Alt+Up` and `Alt+Down` remain available for moving directly to the previous or next section.
 
-Paragraph navigation follows logical Markdown blocks, not displayed rows: Up returns to the current block start before moving to the previous one; Down moves to the next block start. Blank lines are skipped, and supported list items, headings and folded objects are stops. The new navigation keys also work in F6 Extend Selection mode. Desktop or terminal shortcuts may intercept Ctrl+Alt+Up/Down; Ctrl+Home/End remains available.
+Paragraph navigation follows logical Markdown blocks, not displayed rows: Up returns to the current block start before moving to the previous one; Down moves to the next block start. Blank lines are skipped, and supported list items, headings and folded objects are stops. The new navigation keys also work in F6 Extend Selection mode. Alt+T/B provides a compact-keyboard alternative to Ctrl+Home/End, avoiding the common Ctrl+Alt+arrow workspace shortcuts. Terminal or desktop bindings may still intercept modified keys.
 
 ## Documentation
 
