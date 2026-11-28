@@ -97,7 +97,7 @@ from html.parser import HTMLParser
 from dataclasses import dataclass, field
 
 APP_NAME = "Carriage"
-APP_VERSION = "1.197"
+APP_VERSION = "1.199"
 
 # Carriage's editor remains usable below this size where the terminal permits,
 # but modal dialogs are supported only at 80x24 or larger. There is no maximum
@@ -14117,8 +14117,16 @@ KEYBINDING_ROWS = [
     ("F10", "Open menu bar"),
     ("Ctrl+Space", "Open menu bar"),
     ("Home / End", "Start / end of displayed row"),
+    ("Alt+Left", "Start of displayed row (Home alias)"),
+    ("Alt+Right", "End of displayed row (End alias)"),
+    ("Alt+Shift+Left", "Select to start of displayed row"),
+    ("Alt+Shift+Right", "Select to end of displayed row"),
+    ("Ctrl+Up", "Previous paragraph/block start"),
+    ("Ctrl+Down", "Next paragraph/block start"),
     ("Ctrl+Home", "Top of document"),
     ("Ctrl+End", "End of document"),
+    ("Ctrl+Alt+Up", "Top of document (Ctrl+Home alias)"),
+    ("Ctrl+Alt+Down", "End of document (Ctrl+End alias)"),
     ("Alt+G", "Go directly to a section"),
     ("Alt+Up", "Previous section; align heading at top"),
     ("Alt+Down", "Next section; align heading at top"),
@@ -14129,7 +14137,7 @@ KEYBINDING_ROWS = [
 ]
 
 
-def _format_keybinding_rows(rows, width=62, command_width=12):
+def _format_keybinding_rows(rows, width=62, command_width=15):
     """Render a compact cheatsheet with one fixed description column."""
     rendered = []
     description_width = max(1, width - command_width - 2)
@@ -14152,10 +14160,13 @@ def _format_help_notes(width=62):
         (
             "Selection: F6 toggles Extend Selection mode. While active, Left/Right "
             "selects by character, Up/Down by displayed row, Ctrl+Left/Right by word, "
-            "Home/End to the displayed-row boundary, and Ctrl+Home/End to the document "
-            "boundary. Press F6 again to leave the mode while keeping the selection. "
+            "Ctrl+Up/Down by logical paragraph or block, Home/End or Alt+Left/Right "
+            "to the displayed-row boundary, and Ctrl+Home/End or Ctrl+Alt+Up/Down "
+            "to the document boundary. Press F6 again to leave the mode while keeping the selection. "
             "The usual Shift combinations remain available when the terminal passes "
-            "them through. Double-click selects a word and triple-click selects the "
+            "them through, including Alt+Shift+Left/Right for displayed-row boundaries, "
+            "Ctrl+Shift+Up/Down for paragraphs and Ctrl+Alt+Shift+Up/Down for document boundaries. "
+            "Double-click selects a word and triple-click selects the "
             "current paragraph or list item. Structural Markdown shown in the hanging "
             "gutter is not a cursor destination."
         ),
@@ -14164,7 +14175,10 @@ def _format_help_notes(width=62):
             "Headings are shown hierarchically by ATX level; type to filter the list, "
             "use Up/Down to choose a result, and press Enter to jump with that heading "
             "aligned at the top of the editor. Alt+Up and Alt+Down remain the faster "
-            "commands for moving among nearby sections."
+            "commands for moving among nearby sections. Ctrl+Up/Down moves between logical "
+            "Markdown block starts (including list items and folded objects), skipping blank "
+            "lines. Up first returns to the current block start; Down moves to the next. "
+            "Ctrl+Alt+Up/Down aliases Ctrl+Home/End; desktop or terminal shortcuts may intercept it."
         ),
         (
             f"Terminal size: {MIN_SUPPORTED_TERMINAL_COLUMNS}×{MIN_SUPPORTED_TERMINAL_ROWS} "
@@ -14575,6 +14589,73 @@ def _move_editor_to_row(row, align_top=False):
     # one only after the move so it survives until the next ordinary action.
     text_area.window._section_top_anchor_row = row if align_top else None
     get_app().invalidate()
+
+
+def _paragraph_navigation_target(document, direction):
+    """Navigate logical Markdown blocks, not physical or soft-wrapped rows.
+
+    Use the same block/item boundaries as paragraph selection. Blank rows are
+    skipped; headings, folded objects and other nonblank blocks are stops.
+    Up goes to the current block start, or the preceding start if already
+    there. Down goes to the next start, or the last visible insertion point.
+    """
+    starts = []
+    for block in _analyze_document_layout(document.text, WRAP_COLUMN):
+        if block.kind == "blank":
+            continue
+        if block.kind == "list-run" and block.list_items:
+            starts.extend(item.start for item in block.list_items)
+        else:
+            starts.append(block.start)
+
+    row = document.cursor_position_row
+    index = bisect_right(starts, row)
+
+    def row_start(target_row):
+        return document.translate_row_col_to_index(
+            target_row, _hidden_structural_body_col(document, target_row)
+        )
+
+    if direction < 0:
+        if index:
+            target = row_start(starts[index - 1])
+            if target < document.cursor_position:
+                return target
+            if index > 1:
+                return row_start(starts[index - 2])
+        return row_start(0)
+    if index < len(starts):
+        return row_start(starts[index])
+    last_row = document.line_count - 1
+    last_col = RenderedDocumentGeometry.normalize_source_col(
+        document, last_row, len(document.lines[last_row])
+    )
+    return document.translate_row_col_to_index(last_row, last_col)
+
+
+def _navigate_paragraph(direction, *, select=False):
+    """Move or extend selection to a logical paragraph boundary."""
+    buf = text_area.buffer
+    target = _paragraph_navigation_target(buf.document, direction)
+    if select or state.extend_selection_mode:
+        _extend_selection_to_position(target)
+        if buf.selection_state is not None:
+            buf.selection_state.enter_shift_mode()
+    else:
+        buf.exit_selection()
+        buf.cursor_position = target
+    # Release the viewport even if the caret is already at the boundary.
+    _resume_editor_view(buf)
+    buf.preferred_column = None
+    get_app().invalidate()
+
+
+def do_go_previous_paragraph():
+    _navigate_paragraph(-1)
+
+
+def do_go_next_paragraph():
+    _navigate_paragraph(1)
 
 
 def do_go_top():
@@ -15302,6 +15383,9 @@ menu_container = EdgeAlignedMenuContainer(
                 MenuItem(_menu_label("Top of Document", "Ctrl+Home", 20), handler=do_go_top),
                 MenuItem(_menu_label("End of Document", "Ctrl+End", 20), handler=do_go_end),
                 MenuItem("-", disabled=True),
+                MenuItem(_menu_label("Previous Paragraph", "Ctrl+Up", 20), handler=do_go_previous_paragraph),
+                MenuItem(_menu_label("Next Paragraph", "Ctrl+Down", 20), handler=do_go_next_paragraph),
+                MenuItem("-", disabled=True),
                 MenuItem(_menu_label("Go to Section...", "Alt+G", 20), handler=do_go_to_section),
                 MenuItem(_menu_label("Previous Section", "Alt+Up", 20), handler=do_go_previous_section),
                 MenuItem(_menu_label("Next Section", "Alt+Down", 20), handler=do_go_next_section),
@@ -15460,6 +15544,56 @@ def _(event):
 @kb.add("c-y", filter=editor_focused)
 def _(event):
     pass
+
+
+def _modified_vertical_direction(event, fallback):
+    """Recover physical direction for reversed VT100 modified arrow mappings.
+
+    prompt_toolkit 3.0.52 maps CSI 1;6/7/8 A and B to the opposite
+    vertical key. The first KeyPress retains the original ANSI sequence.
+    Correct only our editor actions, without mutating the toolkit's global
+    input table; other encodings use their decoded direction.
+    """
+    raw = event.key_sequence[0].data
+    if raw in ("\x1b[1;6A", "\x1b[1;7A", "\x1b[1;8A"):
+        return -1
+    if raw in ("\x1b[1;6B", "\x1b[1;7B", "\x1b[1;8B"):
+        return 1
+    return fallback
+
+
+@kb.add("c-up", filter=editor_focused)
+@kb.add("c-down", filter=editor_focused)
+@kb.add("c-s-up", filter=editor_focused)
+@kb.add("c-s-down", filter=editor_focused)
+def _(event):
+    key = event.key_sequence[-1].key
+    direction = _modified_vertical_direction(
+        event, -1 if key in ("c-up", "c-s-up") else 1
+    )
+    _navigate_paragraph(direction, select=key in ("c-s-up", "c-s-down"))
+
+
+@kb.add("escape", "c-up", filter=editor_focused)
+@kb.add("escape", "c-down", filter=editor_focused)
+@kb.add("escape", "c-s-up", filter=editor_focused)
+@kb.add("escape", "c-s-down", filter=editor_focused)
+def _(event):
+    key = event.key_sequence[-1].key
+    direction = _modified_vertical_direction(
+        event, -1 if key in ("c-up", "c-s-up") else 1
+    )
+    buf = event.current_buffer
+    if state.extend_selection_mode or key in ("c-s-up", "c-s-down"):
+        _extend_selection_to_position(0 if direction < 0 else len(buf.text))
+        if buf.selection_state is not None:
+            buf.selection_state.enter_shift_mode()
+    else:
+        buf.exit_selection()
+        if direction < 0:
+            do_go_top()
+        else:
+            do_go_end()
 
 
 @kb.add("c-home", filter=editor_focused)
@@ -16311,6 +16445,7 @@ def _(event):
 
 
 @kb.add("home", filter=editor_focused)
+@kb.add("escape", "left", filter=editor_focused)
 def _(event):
     if state.extend_selection_mode:
         _extend_selection_to_line_boundary(end=False)
@@ -16320,6 +16455,7 @@ def _(event):
 
 
 @kb.add("end", filter=editor_focused)
+@kb.add("escape", "right", filter=editor_focused)
 def _(event):
     if state.extend_selection_mode:
         _extend_selection_to_line_boundary(end=True)
@@ -16329,11 +16465,13 @@ def _(event):
 
 
 @kb.add("s-home", filter=editor_focused)
+@kb.add("escape", "s-left", filter=editor_focused)
 def _(event):
     _move_editor_selection_to_visual_row_boundary(end=False)
 
 
 @kb.add("s-end", filter=editor_focused)
+@kb.add("escape", "s-right", filter=editor_focused)
 def _(event):
     _move_editor_selection_to_visual_row_boundary(end=True)
 

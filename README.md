@@ -327,10 +327,16 @@ Press `F10` or `Ctrl+Space` to activate the menu bar. `F1` opens Carriage Help.
 - `Ctrl+X` / `Ctrl+C` / `Ctrl+V` - Cut / copy / paste using the desktop clipboard when available.
 - `F2` / `F3` - Toggle italic / bold on selected text.
 - `F4` / `F5` - Insert table / footnote.
-- `F6` - Toggle Extend Selection mode.
+- `F6` - Toggle Extend Selection mode; the row-boundary aliases also extend selection in this mode.
 - `F7` - Spell check.
 - `F8` - Renumber the numbered list at the cursor.
-- `Ctrl+Home` / `Ctrl+End` - Top / end of document.
+- `Ctrl+Left` / `Ctrl+Right` - Move by word.
+- `Home` / `End` or `Alt+Left` / `Alt+Right` - Start / end of displayed row.
+- `Shift+Home` / `Shift+End` or `Alt+Shift+Left` / `Alt+Shift+Right` - Select to the start / end of displayed row.
+- `Ctrl+Up` / `Ctrl+Down` - Previous / next logical paragraph or Markdown block.
+- `Ctrl+Shift+Up` / `Ctrl+Shift+Down` - Extend selection by paragraph or block.
+- `Ctrl+Home` / `Ctrl+End` or `Ctrl+Alt+Up` / `Ctrl+Alt+Down` - Top / end of document.
+- `Ctrl+Alt+Shift+Up` / `Ctrl+Alt+Shift+Down` - Extend selection to document boundaries.
 - `Alt+G` - Go directly to an ATX section.
 - `Alt+Up` / `Alt+Down` - Previous / next ATX section.
 - `Tab` - Edit a folded table or footnote at the cursor.
@@ -338,6 +344,8 @@ Press `F10` or `Ctrl+Space` to activate the menu bar. `F1` opens Carriage Help.
 Carriage exchanges plain text with the desktop system clipboard when an available platform backend is present. Windows uses native clipboard support; macOS uses `pbcopy`/`pbpaste`; Linux uses `wl-copy`/`wl-paste` from **wl-clipboard** under Wayland, or `xclip`/`xsel` under X11. Linux clipboard helpers are optional. If no system clipboard backend is available, Cut/Copy/Paste automatically fall back to Carriage's internal clipboard. Pasted CRLF or CR line endings are normalized to LF.
 
 **Go to Section.** Press `Alt+G` or choose **Go > Go to Section** to open a temporary hierarchical list of the document's recognized ATX headings. The current section is selected initially. Type to filter by visible heading text, use Up/Down to choose a result, and press Enter to jump with that heading aligned at the top of the editor. `Alt+Up` and `Alt+Down` remain available for moving directly to the previous or next section.
+
+Paragraph navigation follows logical Markdown blocks, not displayed rows: Up returns to the current block start before moving to the previous one; Down moves to the next block start. Blank lines are skipped, and supported list items, headings and folded objects are stops. The new navigation keys also work in F6 Extend Selection mode. Desktop or terminal shortcuts may intercept Ctrl+Alt+Up/Down; Ctrl+Home/End remains available.
 
 ## Documentation
 

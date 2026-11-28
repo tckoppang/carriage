@@ -2,32 +2,39 @@
 
 ## Keyboard reference
 
-- `Ctrl+N` - New file.
-- `Ctrl+O` - Open file.
-- `Ctrl+S` or `F9` - Save.
-- `Ctrl+Z` - Undo.
-- `Ctrl+R` - Redo.
-- `Ctrl+F` - Find / replace.
-- `Ctrl+X` - Cut to the clipboard.
-- `Ctrl+C` - Copy to the clipboard.
-- `Ctrl+V` - Paste from the clipboard.
-- `Ctrl+Q` - Quit.
-- `F1` - Carriage Help.
-- `F2` - Toggle italic on selected text.
-- `F3` - Toggle bold on selected text.
-- `F4` - Insert table.
-- `F5` - Insert footnote.
-- `F6` - Toggle Extend Selection mode.
-- `F7` - Spell check.
-- `F8` - Renumber the numbered list at the cursor.
-- `F10` or `Ctrl+Space` - Open the menu bar.
-- `Home` / `End` - Start / end of the displayed row.
-- `Ctrl+Home` / `Ctrl+End` - Top / end of the document.
-- `Alt+G` - Go directly to an ATX section.
-- `Alt+Up` / `Alt+Down` - Previous / next ATX section.
-- `1` through `6` - Jump among File, Edit, Go, Export, Tools, and Help while the menu bar is active.
-- `Tab` - Indent normally; edit a folded table or footnote at the cursor.
-- `Esc` - Close a menu, dialog, or Find / Replace.
+| Command | Action |
+|---|---|
+| `Ctrl+N` | New file |
+| `Ctrl+O` | Open file |
+| `Ctrl+S` or `F9` | Save |
+| `Ctrl+Z` | Undo |
+| `Ctrl+R` | Redo |
+| `Ctrl+F` | Find / replace |
+| `Ctrl+X` | Cut to the clipboard |
+| `Ctrl+C` | Copy to the clipboard |
+| `Ctrl+V` | Paste from the clipboard |
+| `Ctrl+Q` | Quit |
+| `F1` | Carriage Help |
+| `F2` | Toggle italic on selected text |
+| `F3` | Toggle bold on selected text |
+| `F4` | Insert table |
+| `F5` | Insert footnote |
+| `F6` | Toggle Extend Selection mode |
+| `F7` | Spell check |
+| `F8` | Renumber the numbered list at the cursor |
+| `F10` or `Ctrl+Space` | Open the menu bar |
+| `Home` / `End` or `Alt+Left` / `Alt+Right` | Start / end of the displayed row |
+| `Shift+Home` / `Shift+End` or `Alt+Shift+Left` / `Alt+Shift+Right` | Select to the start / end of the displayed row |
+| `Ctrl+Up` / `Ctrl+Down` | Previous / next logical paragraph or block |
+| `Ctrl+Shift+Up` / `Ctrl+Shift+Down` | Select by paragraph or block |
+| `Ctrl+Home` / `Ctrl+End` or `Ctrl+Alt+Up` / `Ctrl+Alt+Down` | Top / end of the document |
+| `Ctrl+Alt+Shift+Up` / `Ctrl+Alt+Shift+Down` | Select to document boundaries |
+| `Alt+G` | Go directly to an ATX section |
+| `Alt+Up` / `Alt+Down` | Previous / next ATX section |
+| `1` through `6` | Jump among File, Edit, Go, Export, Tools, and Help while the menu bar is active |
+| `Tab` | Indent normally; edit a folded table or footnote at the cursor |
+| `Enter` | New line at the end of a folded table or footnote |
+| `Esc` | Close a menu, dialog, or Find / Replace |
 
 ## Selection
 
@@ -36,14 +43,17 @@
 - Left and Right select by character.
 - Up and Down select by displayed row.
 - Ctrl+Left and Ctrl+Right select by word.
-- Home and End extend to the displayed-row boundary.
-- Ctrl+Home and Ctrl+End extend to the document boundary.
+- Home/End and Alt+Left/Right extend to the displayed-row boundary.
+- Ctrl+Up and Ctrl+Down extend by logical paragraph or block.
+- Ctrl+Home/End and Ctrl+Alt+Up/Down extend to the document boundary.
 
 Press `F6` again to leave the mode while preserving the selection. Shift-based selection shortcuts remain available when the terminal passes them through.
 
 Double-click selects a word. Triple-click selects the current paragraph or list item. Structural Markdown shown in the hanging gutter is not a cursor destination.
 
 ## Navigation
+
+Ctrl+Up returns to the current logical Markdown block start, then to the previous one; Ctrl+Down moves to the next block start. Blank lines are skipped, and supported list items, headings and folded objects are stops. At the outer boundaries the commands reach the beginning or end of the document. Ctrl+Alt+Up/Down aliases Ctrl+Home/End; a desktop or terminal shortcut may intercept the new alias.
 
 `Alt+G` opens **Go to Section**, a temporary hierarchical list of the document's recognized ATX headings. The current section is selected when the dialog opens. Type to filter by visible heading text, use Up and Down to choose a result, and press Enter to jump with that heading aligned at the top of the editor. Esc cancels without moving the document cursor.
 
@@ -88,7 +98,7 @@ Ordinary prose soft-wraps visually at the configured prose width without changin
 - join supported hard-wrapped prose into logical source lines
 - recognize supported tables and footnotes
 
-Carriage reflows only blocks it can positively identify as supported structure or safe plain prose. Anything ambiguous, extension-like, or line-sensitive falls back to opaque exact-source preservation. This includes unsupported table forms such as one-column or headerless pipe-table runs and Pandoc grid/simple tables, as well as display math, line blocks, directive or fenced containers, alerts, task lists, definition lists, and other unfamiliar syntax. **Export > Hard-Wrapped Markdown** uses the same conservative block classification and writes a separate wrapped copy without modifying the working file.
+Ambiguous or line-sensitive Markdown is preserved. This includes unsupported table forms such as headerless or malformed pipe-table runs and Pandoc grid/simple tables, as well as fenced containers and definition lists. **Export > Hard-Wrapped Markdown** uses the same conservative block classification and writes a separate wrapped copy without modifying the working file.
 
 Two trailing spaces create a Markdown hard line break. When enabled, Carriage displays the break as `↵`. The marker is visual only.
 
@@ -134,13 +144,9 @@ Adjacent references remain separate atomic objects. Footnotes containing structu
 
 ## Spell check and export
 
-Spell check works on a saved file. Carriage offers to save unsaved changes before starting the configured terminal checker. The file is reloaded only when the checker exits successfully.
+Spell check works on a saved file. Carriage offers to save unsaved changes before starting the configured terminal checker. The file is reloaded only when the checker exits successfully; the cursor then moves to the end of the document.
 
-Pandoc exports run without blocking normal editing, and only one Pandoc export can run at a time. Built-in targets are PDF, DOCX, ODT, and standalone HTML, plus a custom Pandoc command. Document text is sent to Pandoc explicitly as UTF-8, independent of the process locale. Hard-wrapped Markdown does not require Pandoc.
-
-## Terminal size
-
-Carriage supports modal dialogs at terminal sizes of 80×24 or larger. There is no maximum terminal width or height. The main editor may remain usable below 80×24, but dialogs are refused rather than compressed until controls disappear. Resize the terminal and invoke the command again. Table, footnote, Help, Markdown Reference, About, and Go to Section dialogs use resize-aware viewports within the supported range. True color is optional: Carriage uses 24-bit color only when the terminal explicitly advertises it and otherwise lets prompt_toolkit choose a safe depth; `NO_COLOR` and `PROMPT_TOOLKIT_COLOR_DEPTH` are respected.
+Pandoc exports run without blocking normal editing, and only one Pandoc export can run at a time. Built-in targets are PDF, DOCX, ODT, and standalone HTML, plus a custom Pandoc command. Hard-wrapped Markdown does not require Pandoc.
 
 ## Configuration
 

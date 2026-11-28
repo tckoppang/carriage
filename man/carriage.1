@@ -1,5 +1,5 @@
 .\" Carriage manual page. Install in share/man/man1/carriage.1.
-.TH CARRIAGE 1 "2026-11-28" "Carriage 1.197" "User Commands"
+.TH CARRIAGE 1 "2026-11-28" "Carriage 1.199" "User Commands"
 .SH NAME
 carriage \- prose-first Markdown editor for the terminal
 .SH SYNOPSIS
@@ -173,10 +173,25 @@ Move by displayed row.
 Move by word boundary.
 .TP
 .B Home / End
-Beginning / end of displayed row.
+Beginning / end of displayed row. Alt+Left and Alt+Right are equivalent.
+.TP
+.B Alt+Shift+Left / Right
+Select to the beginning / end of the displayed row.
+.TP
+.B Ctrl+Up / Ctrl+Down
+Move to the previous / next logical paragraph or Markdown block start.
+Up first returns to the current block start. Blank lines are skipped;
+headings, supported list items and folded objects are stops.
+.TP
+.B Ctrl+Shift+Up / Down
+Extend selection by paragraph or block.
 .TP
 .B Ctrl+Home / Ctrl+End
-Beginning / end of document.
+Beginning / end of document. Ctrl+Alt+Up and Ctrl+Alt+Down are aliases;
+desktop or terminal shortcuts may intercept them.
+.TP
+.B Ctrl+Alt+Shift+Up / Down
+Extend selection to document boundaries.
 .TP
 .B Page Up / Page Down
 Page movement provided by the terminal editing framework.
@@ -192,7 +207,8 @@ Extend selection when the terminal supplies the key combination.
 .TP
 .B F6
 Toggle Extend Selection mode. Arrow keys, Ctrl+Left/Right, Home/End,
-and Ctrl+Home/End extend the selection while this mode is active.
+Alt+Left/Right, Ctrl+Up/Down, Ctrl+Home/End and Ctrl+Alt+Up/Down extend
+the selection while this mode is active.
 Press F6 again to leave the mode without discarding the selection.
 .SS Interface
 .TP 23
