@@ -1,0 +1,333 @@
+.\" Carriage manual page. Install in share/man/man1/carriage.1.
+.TH CARRIAGE 1 "2026-11-28" "Carriage 1.197" "User Commands"
+.SH NAME
+carriage \- prose-first Markdown editor for the terminal
+.SH SYNOPSIS
+.B carriage
+.RI [ file ]
+.br
+.B carriage
+.B \-h
+|
+.B \-\-help
+.br
+.B carriage
+.B \-\-version
+.SH DESCRIPTION
+.B Carriage
+is a full-screen terminal editor for drafting and revising prose in ordinary,
+portable Markdown. It provides visual soft wrapping, structural navigation,
+text selection, literal find and replace, a prose-aware word count,
+folded tables and footnotes, and optional spell checking and document export.
+.PP
+Paragraphs wrap at a configurable prose width without introducing source line
+breaks. Heading and list markers may appear in a hanging margin; blockquote
+and hard-break indicators are display conventions only. Carriage preserves
+ambiguous or unsupported Markdown structures rather than interpreting them
+speculatively.
+.PP
+With no file argument, Carriage opens an untitled document. If the supplied
+file does not exist, its path is used on the first save. Existing files are
+read as UTF-8; line endings are normalized to LF. Opening a file larger than
+8 MiB requires confirmation.
+.SH OPTIONS
+.TP
+.BR \-h ", " \-\-help
+Print command-line usage and exit.
+.TP
+.B \-\-version
+Print the program version and exit.
+.TP
+.B \-\-
+End option processing. Use before a file name that begins with a hyphen.
+.SH USAGE
+.SS Editing and navigation
+The menu bar is accessible with F10 or Ctrl+Space. Press Esc to dismiss a
+menu or dialog. F1 opens the built-in help; the Help menu also includes a
+Markdown reference.
+.PP
+The arrow keys, Home and End operate on visually displayed rows where
+applicable, rather than on hard-wrapped source lines. Ctrl+Left and Ctrl+Right
+move by word boundaries. Shift-modified movement selects text when supported
+by the terminal. F6 enables selection using ordinary movement keys.
+.PP
+Alt+G opens a searchable list of headings. Alt+Up and Alt+Down move between
+nearby sections, aligning the target heading at the top of the editor.
+.SS Markdown conversion
+Edit > Convert for Carriage normalizes supported Markdown where this can be
+done safely. It converts supported Setext headings to ATX headings, renumbers
+straightforward ordered lists, converts straightforward underscore emphasis
+to asterisks, joins supported hard-wrapped prose, and recognizes supported
+tables and footnotes. Code, front matter, complex containers, and ambiguous
+or line-sensitive structures are preserved.
+.PP
+Two trailing spaces represent a Markdown hard line break. The corresponding
+visual indicator can be disabled in the configuration. F8 renumbers the
+supported ordered list containing the cursor, preserving its first number.
+.SS Tables and footnotes
+Supported pipe tables are shown as folded references such as
+.BR "[[Table 1: Title]]" .
+F4 inserts a table with two to six columns and one to sixty data rows.
+In the table editor, arrow keys navigate cells, Enter edits or commits a cell,
+and R and C open row and column commands in navigation mode.
+.PP
+F5 inserts a footnote. Supported prose footnote definitions are folded, and
+inline references display as sequential numbers. The footnote editor supports
+multiple paragraphs separated by blank lines.
+.PP
+Tab opens the editor for a folded table or footnote at the cursor. Enter at
+the end of a folded definition inserts a new line below it. Supported objects
+are materialized as ordinary Markdown on saving or exporting. Unsupported
+objects, including structurally complex footnotes and wider tables, remain
+ordinary source text.
+.SS Find and replace
+Ctrl+F opens literal search in the status line, starting at the cursor.
+A single-line selection pre-fills the search field. Enter or Down finds the
+next match; Up finds the previous match. Search wraps around the document.
+Tab switches between Find and Replace. Alt+C toggles case sensitivity and
+Alt+W toggles whole-word matching. In Replace mode, Alt+A replaces all
+matches as a single undoable operation. Esc returns to the document.
+.PP
+Folded table and footnote placeholder lines and their hidden contents are
+excluded from search. Complex footnotes that remain ordinary Markdown are
+searched normally. Regular expressions are not supported.
+.SS Spell checking
+F7 invokes the configured external spellchecker on a saved file. Carriage
+offers to save unsaved changes first. The default command is
+.BR aspell (1)
+in Markdown mode.
+.PP
+On successful completion, Carriage reloads the file, places the cursor at
+the last valid insertion position in the document, and refreshes the display.
+Reloading clears the editor's undo history. If the checker exits unsuccessfully,
+Carriage reports the error and does not reload the file; the external command
+may nevertheless have changed the on-disk file.
+.SS Export
+Export > Hard-Wrapped Markdown creates a separate Markdown copy with supported
+prose wrapped to the configured width. The working document is not changed.
+.PP
+The Export menu also offers PDF, Word (DOCX), OpenDocument Text (ODT), HTML,
+and a custom Pandoc command. These require
+.BR pandoc (1)
+or the configured equivalent. PDF export may require an additional PDF engine.
+Pandoc exports run without blocking editing; only one can run at a time.
+.SS Saving and recovery
+Normal editing does not modify the Markdown file until Save or Save As.
+Carriage uses durable atomic replacement, detects external file changes,
+preserves supported file metadata, and refuses unsafe replacement of
+hard-linked files. The external spellchecker operates directly on the saved file.
+.PP
+For an untitled document, Save As suggests a file name based on the first
+recognized ATX heading, preferring the title before a subtitle colon.
+.PP
+Unsaved work is protected separately in a private recovery journal, normally
+written two seconds after editing becomes idle and at least every ten seconds
+during sustained editing. After an abnormal exit, Carriage can offer to
+restore or discard recovered work. Recovery is not a substitute for backups
+or version control.
+.SH KEYBOARD SHORTCUTS
+.SS Files and editing
+.TP 23
+.B Ctrl+N / Ctrl+O
+New document / open file.
+.TP
+.B Ctrl+S / F9
+Save.
+.TP
+.B Ctrl+Q
+Quit.
+.TP
+.B Ctrl+Z / Ctrl+R
+Undo / redo.
+.TP
+.B Ctrl+X/C/V
+Cut / copy / paste plain text using the system clipboard when available.
+.TP
+.B Ctrl+F
+Find and replace.
+.SS Formatting and tools
+.TP 23
+.B F2 / F3
+Toggle italic / bold on selected text.
+.TP
+.B F4 / F5
+Insert table / footnote.
+.TP
+.B F7 / F8
+Spell check / renumber ordered list.
+.TP
+.B Tab
+Indent, or edit a folded table or footnote at the cursor.
+.TP
+.B Enter
+Insert a new line, including at the end of a folded definition.
+.SS Navigation and selection
+.TP 23
+.B Left / Right
+Move by character.
+.TP
+.B Up / Down
+Move by displayed row.
+.TP
+.B Ctrl+Left / Ctrl+Right
+Move by word boundary.
+.TP
+.B Home / End
+Beginning / end of displayed row.
+.TP
+.B Ctrl+Home / Ctrl+End
+Beginning / end of document.
+.TP
+.B Page Up / Page Down
+Page movement provided by the terminal editing framework.
+.TP
+.B Alt+G
+Open the section navigator.
+.TP
+.B Alt+Up / Alt+Down
+Previous / next section.
+.TP
+.B Shift+movement
+Extend selection when the terminal supplies the key combination.
+.TP
+.B F6
+Toggle Extend Selection mode. Arrow keys, Ctrl+Left/Right, Home/End,
+and Ctrl+Home/End extend the selection while this mode is active.
+Press F6 again to leave the mode without discarding the selection.
+.SS Interface
+.TP 23
+.B F1
+Built-in help.
+.TP
+.B F10 / Ctrl+Space
+Open the menu bar. With the menu open, keys 1 through 6 select File,
+Edit, Go, Export, Tools, and Help, respectively.
+.TP
+.B Esc
+Close a menu, dialog, or Find/Replace.
+.SH CONFIGURATION
+Settings are read at startup from the per-user TOML file. Carriage creates
+a default configuration if one is missing and the directory is writable.
+There is no Preferences dialog. Invalid individual settings are reported and
+ignored; an unreadable or unparseable configuration falls back to defaults.
+.PP
+The following example shows the default settings. Edit the file and restart
+Carriage to apply changes.
+.PP
+.nf
+[editor]
+prose_width = 80
+
+[interface]
+scrollbar = true
+statusbar = true
+mouse = true
+hard_break_marker = true
+
+[tools]
+pandoc = "pandoc"
+spellcheck_command = ["aspell", "\-\-mode=markdown", "check", "{file}"]
+.fi
+.PP
+.B editor.prose_width
+accepts integers from 40 to 160. The interface settings are Boolean values.
+.B tools.pandoc
+is a nonempty executable name or path.
+.B tools.spellcheck_command
+is an array of nonempty strings containing the executable followed by its
+arguments. The literal placeholder
+.B {file}
+must occur in at least one argument after the executable; Carriage substitutes
+the document path before running the command directly, without a shell.
+.SH FILES
+.TP
+.I $XDG_CONFIG_HOME/carriage/config.toml
+User configuration. Defaults to
+.I ~/.config/carriage/config.toml
+when XDG_CONFIG_HOME is unset or empty.
+.TP
+.I $XDG_STATE_HOME/carriage/recovery/
+Private working-state journals, named
+.IR recovery-PID-TOKEN.json .
+Defaults to
+.I ~/.local/state/carriage/recovery/
+when XDG_STATE_HOME is unset or empty.
+.SH ENVIRONMENT
+.TP
+.B PATH
+Used to locate configured external executables and clipboard helpers.
+.TP
+.B XDG_CONFIG_HOME
+Base directory for user configuration.
+.TP
+.B XDG_STATE_HOME
+Base directory for recovery journals.
+.TP
+.BR WAYLAND_DISPLAY ", " DISPLAY
+Used when detecting a Wayland or X11 system clipboard backend on Unix-like
+systems.
+.TP
+.BR TERM ", " COLORTERM
+Terminal type and color capability. Carriage requests true color when
+COLORTERM advertises truecolor or 24bit and the terminal is suitable.
+.TP
+.BR NO_COLOR ", " PROMPT_TOOLKIT_COLOR_DEPTH
+When set to a nonempty value, prevents Carriage from explicitly requesting
+true color; color-depth selection is left to prompt_toolkit.
+.SH REQUIREMENTS
+Python 3.10 or later and prompt_toolkit 3.0.52 or 3.0.53 are required.
+An 80-column by 24-row terminal is the minimum supported size for modal
+dialogs; there is no maximum terminal size.
+.PP
+Optional tools include Aspell with an appropriate dictionary for spell checking,
+and Pandoc for document export. Linux desktop clipboard integration uses
+.BR wl-copy / wl-paste ,
+.B xclip
+or
+.B xsel
+when available. On macOS it uses
+.BR pbcopy / pbpaste ;
+on Windows it uses the native clipboard. If no usable system clipboard is
+available, Carriage uses an internal plain-text clipboard.
+.SH EXIT STATUS
+.TP
+.B 0
+Normal exit, or successful help or version request.
+.TP
+.B 2
+Invalid command-line arguments or a detected incompatible prompt_toolkit
+version or internal interface.
+.PP
+Other failures may produce a nonzero exit status. Some file and external-tool
+errors are reported inside the editor without ending the session.
+.SH EXAMPLES
+.TP
+.B carriage
+Start with an untitled document.
+.TP
+.B carriage chapter.md
+Open an existing file or use this path for a new document.
+.TP
+.B carriage \-\- \-notes.md
+Open a file whose name begins with a hyphen.
+.TP
+.B carriage \-\-version
+Display the installed version.
+.SH BUGS
+Carriage deliberately supports a conservative Markdown subset. Some terminal
+emulators or desktop environments intercept keyboard shortcuts before they
+reach the editor. The built-in help describes supported editing conventions.
+.PP
+Report issues at:
+.UR https://github.com/tckoppang/carriage/issues
+.UE
+.SH SEE ALSO
+.BR aspell (1),
+.BR pandoc (1),
+.BR python3 (1)
+.PP
+The Carriage repository includes README.md, CARRIAGE_HELP.md,
+CONFIGURATION.md, and MARKDOWN_REFERENCE.md for installation, interactive
+help, detailed settings, and Markdown syntax, respectively.
+.UR https://github.com/tckoppang/carriage
+.UE

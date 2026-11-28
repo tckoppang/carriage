@@ -97,7 +97,7 @@ from html.parser import HTMLParser
 from dataclasses import dataclass, field
 
 APP_NAME = "Carriage"
-APP_VERSION = "1.195"
+APP_VERSION = "1.197"
 
 # Carriage's editor remains usable below this size where the terminal permits,
 # but modal dialogs are supported only at 80x24 or larger. There is no maximum
@@ -13953,7 +13953,7 @@ def _spellcheck_failure_text(return_code):
 
 
 def _reload_spellchecked_file(path, *, allow_large=False):
-    """Reload a checker-edited file, confirming unexpected large growth."""
+    """Reload a checker-edited file at its last visible insertion position."""
     try:
         content, disk_snapshot = _read_utf8_file_with_snapshot(
             path, allow_large=allow_large
@@ -13982,7 +13982,7 @@ def _reload_spellchecked_file(path, *, allow_large=False):
     document_state = _collapse_objects_from_source(content)
     _install_editor_document(
         document_state,
-        cursor_position=0,
+        cursor_position=len(document_state.visible_text),
         path=state.path,
         saved_text=content,
         disk_snapshot=disk_snapshot,
@@ -14124,6 +14124,7 @@ KEYBINDING_ROWS = [
     ("Alt+Down", "Next section; align heading at top"),
     ("1-6", "Jump to File/Edit/Go/Export/Tools/Help"),
     ("Tab", "Indent; on a folded table or footnote, edit it"),
+    ("Enter", "New line at the end of a folded table or footnote"),
     ("Esc", "Close menu, dialog, or Find / Replace"),
 ]
 
@@ -14249,7 +14250,8 @@ def _format_help_notes(width=62):
         (
             "Spell check and export: Spell check works on a saved file and offers to save "
             "unsaved changes first. The file is reloaded only when the configured checker "
-            "exits successfully. Pandoc exports run without blocking editing; only one can "
+            "exits successfully; the cursor returns to the end of the document. "
+            "Pandoc exports run without blocking editing; only one can "
             "run at a time. Built-in targets are PDF, DOCX, ODT, and HTML, plus a custom "
             "Pandoc command. Hard-wrapped Markdown does not require Pandoc."
         ),
@@ -14407,7 +14409,8 @@ def _build_markdown_help(width=62):
             "Tables",
             [
                 "F4 or Tools > Insert Table creates a basic pipe table. Tab opens a",
-                "folded table at the cursor. Optional titles use Pandoc captions and",
+                "folded table at the cursor. Enter at its visible right edge starts a new line.",
+                "Optional titles use Pandoc captions and",
                 "appear as [[Table N: Title]] in the prose view.",
                 f"The basic editor creates 2-6 columns and 1-{MAX_TABLE_INSERT_ROWS} data rows.",
                 "Existing and imported tables with up to six columns remain editable",
@@ -15789,8 +15792,26 @@ def _(event):
 
 @kb.add("enter", filter=editor_focused)
 def _(event):
-    folded = _folded_placeholder_at_cursor()
+    buf = event.current_buffer
+    doc = buf.document
+    folded = _folded_placeholder_at_cursor(doc)
     if folded is not None:
+        # The visible right edge is immediately before the hidden sentinel.
+        # A literal Return there must insert after the complete atomic label,
+        # not split it or pass through the read-only character-edit guard.
+        if (buf.selection_state is None
+                and doc.cursor_position_col >= len(doc.current_line) - 1):
+            line_end = doc.translate_row_col_to_index(
+                doc.cursor_position_row, len(doc.current_line)
+            )
+            _commit_document_state_transaction(
+                buf,
+                Document(
+                    text=doc.text[:line_end] + "\n" + doc.text[line_end:],
+                    cursor_position=line_end + 1,
+                ),
+            )
+            return
         if folded[0] == "table":
             do_edit_table_at_cursor()
         else:
@@ -15803,7 +15824,6 @@ def _(event):
     # Carriage does not auto-create list markers or indentation: Return starts
     # at column zero on the next physical line. If text is selected, replace
     # the selection with that newline, as a normal editor would.
-    buf = event.current_buffer
     if buf.selection_state is not None:
         buf.cut_selection()
     buf.insert_text("\n")
