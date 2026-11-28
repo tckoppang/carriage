@@ -77,7 +77,7 @@ In the prose view, a table is folded into a compact reference such as:
 [[Table 1: Movement Rates]]
 ```
 
-Press `Tab` on the reference to open the table editor. The basic editor can create tables with 2 to 6 columns and 1 to 60 data rows. Existing and imported tables with up to six columns can be edited regardless of row count. The editor supports an optional title, headers, row and column commands, cell navigation, and visually wrapped cell contents. Existing Markdown column alignment is preserved, but alignment is not yet editable in the basic table editor.
+Press `Tab` on the reference to open the table editor. Press `Enter` at its visible right edge to start a new line beneath the table. The basic editor can create tables with 2 to 6 columns and 1 to 60 data rows. Existing and imported tables with up to six columns can be edited regardless of row count. The editor supports an optional title, headers, row and column commands, cell navigation, and visually wrapped cell contents. Existing Markdown column alignment is preserved, but alignment is not yet editable in the basic table editor.
 
 Imported tables wider than six columns are preserved as Markdown and participate in saving and recovery, but they cannot be opened in the basic table editor. Headerless-looking pipe tables can use a blank header row and remain fully editable.
 
@@ -87,7 +87,7 @@ On disk, every table remains an ordinary Markdown pipe table. Optional titles us
 
 Carriage provides first-class support for prose-only Pandoc-style Markdown footnotes.
 
-Inline references display as sequential numbers such as `[1]` and `[2]`, while supported single- and multi-paragraph definitions fold out of the main prose view. Press `Tab` at a reference or folded definition to open the multiline footnote editor. Blank lines separate paragraphs.
+Inline references display as sequential numbers such as `[1]` and `[2]`, while supported single- and multi-paragraph definitions fold out of the main prose view. Press `Tab` at a reference or folded definition to open the multiline footnote editor. Blank lines separate paragraphs. Press `Enter` at the visible right edge of a folded definition to start a new line beneath it.
 
 Adjacent references remain separate atomic objects. Footnotes containing structural blocks such as lists, blockquotes, code, raw HTML, reference definitions, thematic breaks, or tables remain ordinary Markdown source. The footnote editor applies the same prose-only rule when saving, so Carriage does not create a folded footnote it would refuse to fold when reopened.
 
@@ -149,7 +149,7 @@ Pandoc exports use an immutable snapshot of the document, run without blocking t
 
 The default spell checker is Aspell in Markdown mode. The command is configurable.
 
-Spell checking works on a saved file. If the document contains unsaved changes, Carriage offers to save them first. The terminal is handed to the checker, and the file is reloaded only if the checker exits successfully.
+Spell checking works on a saved file. If the document contains unsaved changes, Carriage offers to save them first. The terminal is handed to the checker, and the file is reloaded only if the checker exits successfully. After a successful reload, the cursor moves to the end of the document and the display refreshes automatically.
 
 An appropriate Aspell dictionary must be installed for the language being checked.
 
@@ -292,6 +292,29 @@ carriage
 carriage document.md
 ```
 
+## Installing the Unix manual page (optional)
+
+Carriage includes a [section 1 Unix manual page](man/carriage.1) for Linux and macOS. From the repository root, install it system-wide:
+
+```sh
+sudo install -d /usr/local/share/man/man1
+sudo install -m 644 man/carriage.1 /usr/local/share/man/man1/carriage.1
+```
+
+Once installed, read the manual with:
+
+```sh
+man carriage
+```
+
+On Linux, you can preview the manual without installing it:
+
+```sh
+man -l man/carriage.1
+```
+
+If `man carriage` cannot find the installed page, check that `/usr/local/share/man` is included in your manual search path. The manual is optional and does not affect Carriage's operation.
+
 ## Essential controls
 
 Press `F10` or `Ctrl+Space` to activate the menu bar. `F1` opens Carriage Help.
@@ -318,6 +341,7 @@ Carriage exchanges plain text with the desktop system clipboard when an availabl
 
 ## Documentation
 
+- [Unix manual page](man/carriage.1) provides a command and usage reference, available as `man carriage` after installation.
 - [Carriage Help](CARRIAGE_HELP.md) mirrors the practical built-in help.
 - [Markdown Reference](MARKDOWN_REFERENCE.md) mirrors the built-in Markdown syntax reference.
 - [Configuration Reference](CONFIGURATION.md) documents every current configuration setting.
